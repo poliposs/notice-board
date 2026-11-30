@@ -1,39 +1,86 @@
-// app.js - Community Notice Board (INSECURE branch)
+// app.js - Community Notice Board (SECURE branch)
+require('dotenv').config();
+
 const express = require('express');
 const session = require('express-session');
+const helmet = require('helmet');
 const path = require('path');
 const db = require('./db/database');
+const { logger } = require('./logger');
+const monitorInput = require('./middleware/monitorInput');
 
 const authRoutes    = require('./routes/auth');
 const noticeRoutes  = require('./routes/notices');
 const searchRoutes  = require('./routes/search');
 const profileRoutes = require('./routes/profile');
 
+// SECURE: refuse to start without a proper secret instead of falling back to a hardcoded one
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+  console.error('SESSION_SECRET missing or too short - set it in .env');
+  process.exit(1);
+}
+
 const app = express();
 const PORT = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === 'production';
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-app.use(express.urlencoded({ extended: false }));
-app.use(express.json());
+// SECURE: security headers (CSP, X-Frame-Options, X-Content-Type-Options, removes X-Powered-By)
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      scriptSrc: ["'self'"],                  // only our own JS files, no inline scripts
+      upgradeInsecureRequests: isProduction ? [] : null
+    }
+  }
+}));
+
+// SECURE: limit request body size
+app.use(express.urlencoded({ extended: false, limit: '10kb' }));
+app.use(express.json({ limit: '10kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// INSECURE: hardcoded secret, cookie readable by JavaScript (httpOnly: false) so XSS can steal it,
-// no secure flag, no sameSite
+// SECURE: hardened session cookie
 app.use(session({
-  secret: 'dev-secret-change-me',
+  name: 'nb.sid',                     // don't advertise the default "connect.sid"
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: false }
+  cookie: {
+    httpOnly: true,                   // JavaScript (and XSS) cannot read the cookie
+    sameSite: 'strict',               // not sent on cross-site requests (CSRF protection)
+    secure: isProduction,             // HTTPS-only in production
+    maxAge: 30 * 60 * 1000            // 30-minute session
+  }
 }));
+
+// Logging: one line per request (static files are served above, so they are skipped)
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    logger.info('request', {
+      method: req.method,
+      url: req.originalUrl,
+      status: res.statusCode,
+      ms: Date.now() - start,
+      ip: req.ip,
+      user: req.session && req.session.user ? req.session.user.username : null
+    });
+  });
+  next();
+});
+
+// Monitoring: flag suspicious input
+app.use(monitorInput);
 
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
   next();
 });
 
-// Home page - list all notices, newest first
 app.get('/', (req, res, next) => {
   const sql = `
     SELECT notices.id, notices.title, notices.description, notices.category,
@@ -53,21 +100,22 @@ app.use(noticeRoutes);
 app.use(searchRoutes);
 app.use(profileRoutes);
 
-// 404 handler
 app.use((req, res) => {
   res.status(404).render('error', { title: 'Not found', message: 'Page not found.' });
 });
 
-// INSECURE: full error message, SQL query and stack trace sent to the browser
+// SECURE: details go to error.log only; the user sees a generic message
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).render('error', {
-    title: 'Error',
+  logger.error('unhandled_error', {
     message: err.message,
-    stack: (err.query ? 'Query: ' + err.query + '\n\n' : '') + err.stack
+    stack: err.stack,
+    method: req.method,
+    url: req.originalUrl,
+    ip: req.ip
   });
+  res.status(500).render('error', { title: 'Error', message: 'Something went wrong. Please try again later.' });
 });
 
 app.listen(PORT, () => {
-  console.log(`Notice Board running at http://localhost:${PORT}`);
+  logger.info(`Notice Board running at http://localhost:${PORT}`);
 });

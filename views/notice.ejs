@@ -3,8 +3,8 @@
 <article class="notice">
   <span class="category"><%= notice.category %></span>
   <h1><%= notice.title %></h1>
-  <%# INSECURE: raw output -> stored XSS %>
-  <p><%- notice.description %></p>
+  <%# SECURE: escaped output %>
+  <p><%= notice.description %></p>
   <p class="meta">Posted by <%= notice.username %> on <%= notice.created_at %></p>
 </article>
 
@@ -14,8 +14,8 @@
 <% } %>
 <% comments.forEach(c => { %>
   <div class="notice comment">
-    <%# INSECURE: raw output -> stored XSS %>
-    <p><%- c.body %></p>
+    <%# SECURE: escaped output %>
+    <p><%= c.body %></p>
     <p class="meta"><%= c.username %> · <%= c.created_at %></p>
   </div>
 <% }) %>

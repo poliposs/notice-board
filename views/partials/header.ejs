@@ -20,7 +20,9 @@
     <% if (user) { %>
       <a href="/notices/new">Post a notice</a>
       <a href="/profile">Profile</a>
-      <a href="/logout">Log out (<%= user.username %>)</a>
+      <form action="/logout" method="POST" class="inline">
+        <button type="submit">Log out (<%= user.username %>)</button>
+      </form>
     <% } else { %>
       <a href="/login">Log in</a>
       <a href="/register">Register</a>

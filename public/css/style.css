@@ -30,3 +30,5 @@ button { padding: .5rem 1rem; cursor: pointer; }
 .error { background: #f8d7da; padding: .75rem 1rem; border-radius: 6px; }
 .stack { background: #222; color: #f88; padding: 1rem; overflow-x: auto; font-size: .8rem; white-space: pre-wrap; }
 .comment { padding: .75rem 1rem; }
+form.inline { display: inline; }
+form.inline button { background: none; border: none; color: #fff; cursor: pointer; font: inherit; }

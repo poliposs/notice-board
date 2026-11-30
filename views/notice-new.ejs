@@ -1,6 +1,7 @@
 <%- include('partials/header') %>
 
 <h1>Post a notice</h1>
+<% if (locals.error) { %><p class="error"><%= error %></p><% } %>
 
 <form action="/notices" method="POST" class="card">
   <label for="title">Title</label>

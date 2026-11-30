@@ -1,12 +1,17 @@
-// INSECURE: reads a value from the URL fragment (#msg=...) and writes it into the page
-// with innerHTML -> DOM-based XSS. The fragment is never sent to the server,
-// so server-side filtering and logging cannot see this attack.
+// SECURE: textContent treats the value as plain text, never as HTML,
+// so <img onerror=...> is displayed as text instead of running.
 (function () {
   const hash = window.location.hash;
   if (!hash.startsWith('#msg=')) return;
 
-  const msg = decodeURIComponent(hash.substring(5));
+  let msg;
+  try {
+    msg = decodeURIComponent(hash.substring(5));
+  } catch (e) {
+    return; // malformed URL encoding - ignore
+  }
+
   const banner = document.getElementById('banner');
-  banner.innerHTML = msg;
+  banner.textContent = msg.slice(0, 100);
   banner.style.display = 'block';
 })();

@@ -16,7 +16,8 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', SALT_ROUNDS);
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  standardHeaders: 'draft-7',
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
   legacyHeaders: false,
   handler: (req, res) => {
     securityEvent('error', 'login_rate_limited', { ip: req.ip, username: req.body.username });

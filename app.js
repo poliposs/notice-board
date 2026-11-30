@@ -33,6 +33,7 @@ app.use(helmet({
     useDefaults: true,
     directives: {
       scriptSrc: ["'self'"],                  // only our own JS files, no inline scripts
+      stlyleSrc: ["'self'"],                   // only our own CSS files, no inline styles
       upgradeInsecureRequests: isProduction ? [] : null
     }
   }

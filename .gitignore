@@ -9,6 +9,7 @@ logs/
 .DS_Store
 test-results/
 playwright-report/
+screenshots/
 
 # Logs
 logs

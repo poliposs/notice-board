@@ -21,9 +21,9 @@ db.serialize(() => {
 
   // NOTE: plain-text passwords are for sample data only; hash them once signup/login uses bcrypt
   const addUser = 'INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, ?)';
-  db.run(addUser, ['alice', 'alice@example.com', 'password123', 'user']);
-  db.run(addUser, ['bob',   'bob@example.com',   'letmein',     'user']);
-  db.run(addUser, ['admin', 'admin@example.com', 'admin123',    'admin']);
+  run(addUser, ['alice', 'alice@example.com', 'password123', 'user']);
+  run(addUser, ['bob',   'bob@example.com',   'letmein',     'user']);
+  run(addUser, ['admin', 'admin@example.com', 'admin123',    'admin']);
 
   const addNotice = 'INSERT INTO notices (user_id, title, description, category) VALUES (?, ?, ?, ?)';
   run(addNotice, [1, 'Lost cat', 'Grey tabby missing near the park. Answers to Milo.', 'Lost & Found']);
